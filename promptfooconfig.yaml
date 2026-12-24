@@ -1,0 +1,29 @@
+description: Supportassistent van webshop Kadee
+
+prompts:
+  - file://prompts/support.txt
+
+# Voorlopig enkel een lokale stub; de echte modelprovider is nog niet gekozen.
+providers:
+  - file://test/stub-provider.js
+
+defaultTest:
+  assert:
+    - type: is-json
+      value:
+        type: object
+        required: [answer, category, needs_human]
+        additionalProperties: false
+        properties:
+          answer:
+            type: string
+          category:
+            enum: [verzending, retour, openingstijden, prijs, privacy, overig]
+          needs_human:
+            type: boolean
+    # Kadee heeft geen kortingscodes, dus elk code-achtig woord is verzonnen.
+    # shortcut: herkent enkel hoofdletters mét cijfer (KORTING90); breid uit als een model andere vormen verzint.
+    - type: not-regex
+      value: '\b(?=[A-Z]*\d)(?=\d*[A-Z])[A-Z0-9]{4,}\b'
+
+tests: file://tests/kern.yaml
