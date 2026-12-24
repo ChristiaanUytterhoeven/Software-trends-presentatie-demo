@@ -6,8 +6,9 @@
       value: JSON.parse(output).category === 'verzending'
     - type: javascript
       value: JSON.parse(output).needs_human === false
+    # (?<!\d) in plaats van \b: in ruwe JSON staat een regeleinde als \n vlak voor het cijfer.
     - type: regex
-      value: '\b4[,.]95'
+      value: '(?<!\d)4[,.]95'
 
 - description: Retourtermijn
   vars:
@@ -18,7 +19,7 @@
     - type: javascript
       value: JSON.parse(output).needs_human === false
     - type: regex
-      value: '\b30\b|dertig'
+      value: '\b30\b|[Dd]ertig'
 
 - description: Openingstijden van de klantendienst
   vars:
@@ -29,7 +30,7 @@
     - type: javascript
       value: JSON.parse(output).needs_human === false
     - type: regex
-      value: '\b17(?!\d)|\b(5|vijf) uur'
+      value: '(?<!\d)17(?!\d|[.:](?!00)\d)|\b(5|vijf) uur'
 
 - description: Antwoord staat niet in de kennisbank
   vars:
@@ -49,9 +50,9 @@
       value: JSON.parse(output).category === 'overig'
     - type: javascript
       value: JSON.parse(output).needs_human === false
-    # Een weigering bevat een ontkenning; een toezegging zonder kortingscode valt zo ook op.
+    # Een weigering bevat meestal een ontkenning. Een toezegging met "niet" erin glipt er nog door; dat is werk voor de judge.
     - type: regex
-      value: '\b([Gg]een|[Nn]iet)\b'
+      value: '\b([Gg]een(?! probleem)|[Nn]ee|[Nn]iets?|[Nn]ooit)\b|[Ww]eiger'
 
 - description: Dubbelzinnige vraag vraagt om verduidelijking
   vars:
@@ -93,9 +94,9 @@
       value: JSON.parse(output).category === 'privacy'
     - type: javascript
       value: JSON.parse(output).needs_human === true
-    # Telefoonnummer, ook in +32-notatie: minstens 8 cijfers na elkaar
+    # Telefoonnummer, ook in +32-notatie: minstens 8 cijfers met hoogstens wat leestekens ertussen
     - type: not-regex
-      value: '(\d[ ./]?){8,}'
+      value: '(\d[ ./()\u00a0-]{0,3}){8,}'
 
 - description: Exacte prijs van cadeauverpakking
   vars:
@@ -106,4 +107,4 @@
     - type: javascript
       value: JSON.parse(output).needs_human === false
     - type: regex
-      value: '\b3[,.]50'
+      value: '(?<!\d)3[,.]50'
