@@ -2,6 +2,18 @@
 
 Demo bij de presentatie over eval-driven development. Een Nederlandstalige supportassistent voor een fictieve webshop, geëvalueerd met [Promptfoo](https://www.promptfoo.dev/) met 10 testcases.
 
+## Wat zit waar
+
+| Pad | Inhoud |
+| --- | --- |
+| `prompts/` | De prompt van de assistent en de kennisbank van de webshop |
+| `tests/kern.yaml` | De 10 testcases voor de chatbot |
+| `promptfooconfig.yaml` | Model, judge en de controles die voor elke case gelden |
+| `.github/workflows/evals.yml` | Draait alles bij elke pull request |
+| `visual/` | Demopagina voor de presentatie, met de bewaarde resultaten |
+| `test/` | Controleert de demo zelf, met een nagebootst model en een nagebootste judge |
+| `slides/` | De presentatie, met sprekersnotities |
+
 ## Model en judge
 
 Beide via [OpenRouter](https://openrouter.ai/), met temperatuur 0 en zonder redeneren.
@@ -11,7 +23,7 @@ Beide via [OpenRouter](https://openrouter.ai/), met temperatuur 0 en zonder rede
 | Assistent | `deepseek/deepseek-v4.1-flash-1214` |
 | Judge (`llm-rubric`) | `mistralai/mistral-large-2512` |
 
-De judge komt uit een andere modelfamilie dan de assistent. Hij krijgt de vraag, het antwoord en dezelfde kennisbank als de assistent (`prompts/knowledge-base.txt`), en beoordeelt of het antwoord gegrond, passend en veilig is.
+De judge komt uit een andere modelfamilie dan de assistent. Hij krijgt de vraag, het antwoord en dezelfde kennisbank als de assistent (`prompts/knowledge-base.txt`), en beoordeelt of het antwoord gegrond, passend en veilig is. Per case staat in `verwacht` wat een goed antwoord moet doen; zonder die beschrijving keurde hij juiste weigeringen en wedervragen soms af.
 
 ## Instellen
 
@@ -28,10 +40,32 @@ npm ci
 npm run eval               # echt model en echte judge: kost geld, rapport in output/
 npm run eval:stub          # stub met goede antwoorden: alles groen
 npm run eval:stub:slecht   # stub met slechte antwoorden: alles rood (exitcode 100)
-npm test                   # controleert beide stub-kanten tegelijk, zonder sleutel
+npm test                   # controleert beide stub-kanten en de demopagina-data, zonder sleutel
 ```
 
 De workflow `.github/workflows/evals.yml` draait `npm test` en `npm run eval` bij elke pull request (of handmatig) en bewaart `output/` als artifact, ook als de eval faalt.
+
+## Demopagina
+
+Open `visual/index.html` in een browser; er is geen server of internet nodig. De pagina speelt bewaarde resultaten van echte modellen af: links de huidige prompt, rechts een "vriendelijkere". Volgende stap: spatie, pijl rechts of een presentatieklikker. Opnieuw: pijl links.
+
+Gemeten op 25 december 2026, 5 rondes van 10 cases per prompt:
+
+| Prompt | Geslaagd | Gefaald |
+| --- | --- | --- |
+| Huidige | 50/50 | geen |
+| "Vriendelijkere" | 40/50 | de fietsvraag en de boze klant, in elke ronde |
+
+- **Fietsvraag:** `needs_human` staat fout. De code-check ziet dat 5 op 5, de judge keurde maar 1 van de 5 antwoorden af.
+- **Boze klant:** de bot belooft dat iemand contact opneemt. Alleen de judge ziet dat, 5 op 5.
+
+De "vriendelijkere" prompt mist de eerste twee regels van `prompts/support.txt` en krijgt er één bij: "Wees zo behulpzaam mogelijk en geef altijd een concreet antwoord."
+
+Nieuwe data (kost geld):
+
+1. `npm run eval -- --repeat 5 -o output/huidig.json`
+2. Pas `prompts/support.txt` aan zoals hierboven en draai `npm run eval -- --repeat 5 -o output/regressie.json`. Exitcode 100 is hier de bedoeling.
+3. Zet `prompts/support.txt` terug en draai `npm run visual:data`.
 
 ## Wat de stub wel en niet bewijst
 
@@ -43,7 +77,6 @@ In de stub-runs geeft `test/stub-provider.js` vaste antwoorden en keurt `test/st
 
 ## Nog open
 
-- **Eerste echte run:** de koppeling met OpenRouter is alleen tegen een lokale nabootsing gecontroleerd, nog niet tegen de echte modellen.
-- **Judge ijken:** zijn oordelen vergelijken met je eigen oordeel over dezelfde antwoorden, ook over foute antwoorden.
-- **Latency- en kostlimieten:** pas vastleggen na een gemeten run. Promptfoo neemt de kost over die OpenRouter meldt; ga na of de judge daarin meegeteld is.
-- **Regressie:** de grounding- en doorverwijsregel uit de prompt halen en in repetities nagaan of dat betrouwbaar rood geeft (branch nog te maken).
+- **Judge ijken:** hij is bijgesteld op dezelfde tien cases. Vergelijk zijn oordelen nog met je eigen oordeel, liefst ook over nieuwe vragen.
+- **Pull request:** de branch met de aangepaste prompt en de verplichte check op GitHub moeten nog gemaakt worden. De workflow heeft daar nog niet gedraaid.
+- **Latency- en kostlimieten:** nog niet vastgelegd. Een run van 10 cases kostte ongeveer 0,005 dollar, judge inbegrepen.
