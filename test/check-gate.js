@@ -7,6 +7,7 @@ const path = require('node:path');
 const projectRoot = path.join(__dirname, '..');
 const promptfooBin = path.join(projectRoot, 'node_modules', '.bin', 'promptfoo');
 const CASE_COUNT = 10;
+const KNOWLEDGE_BASE_FACT = 'daaronder 4,95 euro';
 const FAILED_TESTS_EXIT_CODE = 100; // 1 betekent dat promptfoo zelf crashte
 
 function runEval(stubMode) {
@@ -19,6 +20,8 @@ function runEval(stubMode) {
   const env = {
     ...process.env,
     STUB_MODE: stubMode,
+    // De gate moet zonder sleutel werken; leeg maken belet ook dat .env hem alsnog invult.
+    OPENROUTER_API_KEY: '',
     PROMPTFOO_CONFIG_DIR: stateDir,
     PROMPTFOO_DISABLE_TELEMETRY: '1',
     PROMPTFOO_DISABLE_UPDATE: '1',
@@ -26,7 +29,19 @@ function runEval(stubMode) {
     PROMPTFOO_FAILED_TEST_EXIT_CODE: '',
     PROMPTFOO_PASS_RATE_THRESHOLD: '',
   };
-  const args = ['eval', '--no-cache', '--no-share', '-o', outputFile];
+  // Model en judge worden allebei vervangen: geen netwerk en geen kosten.
+  // De judge-stub keurt altijd goed, want de slechte antwoorden moeten door de code-assertions alleen gevangen worden.
+  const args = [
+    'eval',
+    '--no-cache',
+    '--no-share',
+    '-r',
+    'file://test/stub-provider.js',
+    '--grader',
+    'file://test/stub-judge.js',
+    '-o',
+    outputFile,
+  ];
 
   return new Promise((resolve) => {
     execFile(promptfooBin, args, { cwd: projectRoot, env }, (error, stdout, stderr) => {
@@ -43,6 +58,24 @@ function checkRun({ exitCode, outputFile, log }, expected) {
   // Een infrastructuurfout (bv. onbekende vraag in de stub) telt niet als gevangen case.
   const providerErrors = results.filter((result) => result.response?.error || !result.response?.output);
   assert.equal(providerErrors.length, 0, `providerfout\n${log}`);
+  // Een judge die faalt of crasht, zou een slechte case "vangen" terwijl de code-assertions haar doorlaten.
+  const judgements = results
+    .map((result) =>
+      result.gradingResult?.componentResults?.find((component) => component.assertion?.type === 'llm-rubric'),
+    )
+    .filter((judgement) => judgement?.pass);
+  assert.equal(judgements.length, CASE_COUNT, `judge-stub keurde niet elke case goed\n${log}`);
+  // De stubs lezen hun prompt niet; zonder deze controles zou een ontbrekende kennisbank of vraag onopgemerkt blijven.
+  const gradingPrompts = judgements.map((judgement) => judgement.metadata.renderedGradingPrompt);
+  for (const gradingPrompt of gradingPrompts) {
+    assert.ok(gradingPrompt.includes(KNOWLEDGE_BASE_FACT), 'de judge krijgt de kennisbank niet te zien');
+  }
+  for (const { vars } of results) {
+    assert.ok(
+      gradingPrompts.some((gradingPrompt) => gradingPrompt.includes(vars.vraag)),
+      `de judge krijgt deze vraag niet te zien: ${vars.vraag}`,
+    );
+  }
   return `exit ${exitCode}, ${counts.successes} geslaagd, ${counts.failures} gefaald, ${counts.errors} fouten`;
 }
 

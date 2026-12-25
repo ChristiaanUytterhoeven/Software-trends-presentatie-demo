@@ -2,8 +2,9 @@
   "name": "eval-demo",
   "private": true,
   "scripts": {
-    "eval": "PROMPTFOO_CONFIG_DIR=.promptfoo PROMPTFOO_DISABLE_TELEMETRY=1 PROMPTFOO_DISABLE_UPDATE=1 promptfoo eval --no-cache --no-share",
-    "eval:slecht": "STUB_MODE=slecht npm run eval",
+    "eval": "PROMPTFOO_CONFIG_DIR=.promptfoo PROMPTFOO_DISABLE_TELEMETRY=1 PROMPTFOO_DISABLE_UPDATE=1 promptfoo eval --no-cache --no-share -o output/results.json output/report.html",
+    "eval:stub": "PROMPTFOO_CONFIG_DIR=.promptfoo PROMPTFOO_DISABLE_TELEMETRY=1 PROMPTFOO_DISABLE_UPDATE=1 promptfoo eval --no-cache --no-share -r file://test/stub-provider.js --grader file://test/stub-judge.js",
+    "eval:stub:slecht": "STUB_MODE=slecht npm run eval:stub",
     "validate": "PROMPTFOO_CONFIG_DIR=.promptfoo PROMPTFOO_DISABLE_TELEMETRY=1 PROMPTFOO_DISABLE_UPDATE=1 promptfoo validate",
     "test": "node test/check-gate.js"
   },

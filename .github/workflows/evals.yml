@@ -1,0 +1,33 @@
+name: evals
+
+# Geen path-filter: een required check die door zo'n filter wordt overgeslagen, kan een PR laten wachten.
+# Nooit pull_request_target: dat geeft code uit de PR toegang tot de secrets.
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # Eerst de gratis controle met stubs: is de gate zelf stuk, dan kost dat geen modelaanroepen.
+      - run: npm test
+      - run: npm run eval
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: eval-resultaten
+          path: output/
+          if-no-files-found: ignore

@@ -1,4 +1,4 @@
-// Vervangt het model zolang er geen provider gekozen is: vaste antwoorden, geen netwerk.
+// Vervangt het model in de stub-runs: vaste antwoorden, geen netwerk, geen kosten.
 // STUB_MODE=slecht geeft per vraag een realistisch fout antwoord, om te bewijzen dat de assertions het vangen.
 
 const reply = (answer, category, needsHuman) =>

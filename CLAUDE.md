@@ -5,9 +5,10 @@ Dutch (Flemish) support assistant for a fictional webshop, evaluated with Prompt
 ## Commands
 
 - Install: `npm ci`
-- All tests: `npm test` (runs the eval against good and bad stub answers)
-- One test case: `npm run eval -- --filter-pattern "Retourtermijn"`
-- Run: `npm run eval` (bad answers: `npm run eval:slecht`), validate config: `npm run validate`
+- All tests: `npm test` (stub model and stub judge, good and bad answers; offline, no key)
+- One test case: `npm run eval:stub -- --filter-pattern "Retourtermijn"`
+- Run with stubs: `npm run eval:stub` (bad answers: `npm run eval:stub:slecht`), validate config: `npm run validate`
+- Run for real: `npm run eval` (costs money, needs `OPENROUTER_API_KEY`, writes `output/`)
 
 ## Secrets
 
