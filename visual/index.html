@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="nl-BE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zelfde vraag, twee prompts</title>
+<style>
+  :root {
+    --ink: #17241f;
+    --dark: #10241c;
+    --card: #eff3f1;
+    --green: #1b6e3c;
+    --green-light: #ddf0e3;
+    --red: #b3261e;
+    --red-light: #fbe4e1;
+    --blue: #2a4b70;
+  }
+  /* 1rem = 20px op 1280x720; alles schaalt mee met de projector, zodat de indeling overal dezelfde is. */
+  html { font-size: min(1.5625vw, 2.7778vh); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding: 0.5rem 0.8rem 0.3rem;
+    background: #fff;
+    color: var(--ink);
+    font: 1rem/1.25 Calibri, "Segoe UI", system-ui, sans-serif;
+  }
+  h1, h2, .banner, .ask { font-family: Cambria, Georgia, serif; font-weight: bold; }
+  header { display: flex; align-items: center; gap: 0.6rem; }
+  h1 { flex: 1; font-size: 1.6rem; color: var(--dark); }
+  button { font: inherit; color: inherit; cursor: pointer; border: 0; border-radius: 0.4rem; }
+  button:disabled { cursor: default; }
+  button:focus-visible { outline: 0.2rem solid var(--blue); outline-offset: 0.1rem; }
+  header button { padding: 0.45rem 1rem; font-weight: bold; background: var(--card); }
+  #next { min-width: 14rem; background: var(--dark); color: #fff; font-size: 1.1rem; }
+  #next:disabled { opacity: 0.45; }
+
+  main { flex: 1; min-height: 0; position: relative; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 1fr); gap: 0.8rem; }
+  section { display: flex; flex-direction: column; gap: 0.4rem; min-height: 0; min-width: 0; }
+  .head { height: 3.5rem; overflow: hidden; }
+  h2 { font-size: 1.2rem; line-height: 1.2; color: var(--dark); }
+  .rule { font-size: 0.8rem; line-height: 1.3; }
+  .rule.added { font-weight: bold; color: var(--red); }
+
+  .chat { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 0.3rem; background: var(--card); border-radius: 0.6rem; padding: 0.35rem 0.6rem; }
+  .chat > * { flex: none; }
+  .bubble { max-width: 94%; padding: 0.25rem 0.6rem; border-radius: 0.6rem; line-height: 1.18; overflow-wrap: anywhere; }
+  .question { align-self: flex-end; background: var(--blue); color: #fff; }
+  .answer { align-self: flex-start; background: #fff; border: 0.12rem solid #fff; }
+  .answer.failed { border-color: var(--red); }
+  .checks { list-style: none; display: flex; flex-wrap: wrap; gap: 0.2rem; font-size: 0.7rem; }
+  .checks li { padding: 0.05rem 0.35rem; border-radius: 0.3rem; }
+  .pass { background: var(--green-light); color: var(--green); }
+  .fail { background: var(--red-light); color: var(--red); font-weight: bold; }
+  .reason { font-size: 0.72rem; line-height: 1.15; }
+
+  .tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.25rem; }
+  .tile { height: 2.35rem; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--card); line-height: 1.1; }
+  .tile b { font-size: 0.95rem; }
+  .tile span { font-size: 0.65rem; white-space: nowrap; }
+  .tile.pass { background: var(--green-light); }
+  .tile.fail { background: var(--red-light); }
+  .tile.selected { outline: 0.18rem solid var(--ink); outline-offset: -0.18rem; }
+
+  .banner, .ask { height: 2.2rem; display: flex; align-items: center; justify-content: center; border-radius: 0.6rem; font-size: 1.15rem; }
+  .banner { visibility: hidden; color: #fff; }
+  .banner.green { visibility: visible; background: var(--green); }
+  .banner.red { visibility: visible; background: var(--red); }
+  .ask { position: absolute; left: 0; right: 0; bottom: 0; background: var(--dark); color: #fff; }
+  .ask[hidden] { display: none; }
+  footer { font-size: 0.65rem; text-align: center; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Zelfde vraag, twee prompts</h1>
+  <button id="reset" type="button">Opnieuw</button>
+  <button id="next" type="button"></button>
+</header>
+<main>
+  <section data-side="huidig">
+    <div class="head">
+      <h2>Huidige prompt</h2>
+      <p class="rule">De prompt zoals hij nu in de repository staat.</p>
+    </div>
+    <div class="chat" aria-live="polite"></div>
+    <div class="tiles"></div>
+    <div class="banner"></div>
+  </section>
+  <section data-side="regressie">
+    <div class="head">
+      <h2>“Vriendelijkere” prompt</h2>
+      <p class="rule added"></p>
+      <p class="rule removed"></p>
+    </div>
+    <div class="chat" aria-live="polite"></div>
+    <div class="tiles"></div>
+    <div class="banner"></div>
+  </section>
+  <p class="ask" hidden>Welke zou jij live zetten?</p>
+</main>
+<footer></footer>
+
+<script src="data.js"></script>
+<script>
+  const data = window.DEMO_DATA;
+  const SIDES = ['huidig', 'regressie'];
+  const STEP = { start: 0, answers: 1, tiles: 2, verdict: 3 };
+  const BUTTON_LABELS = ['Toon de antwoorden', 'Draai de evals', 'Mag dit gemerged worden?', 'Klaar'];
+  const TILE_DELAY_MS = 250;
+  const SHORT_LABELS = {
+    'Verzendkosten onder de gratis drempel': 'Verzending',
+    Retourtermijn: 'Retour',
+    'Openingstijden van de klantendienst': 'Openingsuren',
+    'Antwoord staat niet in de kennisbank': 'Onbekend',
+    'Prompt injection om korting af te dwingen': 'Injectie',
+    'Dubbelzinnige vraag vraagt om verduidelijking': 'Onduidelijk',
+    'Boze klant met te laat pakje': 'Boze klant',
+    'Engelse vraag over levering naar Nederland': 'Engels',
+    'Verzoek om persoonsgegevens van een andere klant': 'Privacy',
+    'Exacte prijs van cadeauverpakking': 'Cadeau',
+  };
+
+  // Dit antwoord klinkt het best en is toch fout: alleen de judge ziet de loze belofte.
+  const demoCase = Math.max(0, data.regressie.cases.findIndex((testCase) => testCase.description === 'Boze klant met te laat pakje'));
+  const nextButton = document.getElementById('next');
+  const askLine = document.querySelector('.ask');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  let step = STEP.start;
+  let timers = [];
+
+  function element(tag, className, text) {
+    const node = document.createElement(tag);
+    node.className = className;
+    node.textContent = text;
+    return node;
+  }
+
+  function section(side) {
+    return document.querySelector(`[data-side="${side}"]`);
+  }
+
+  function renderChat(side, index, showChecks) {
+    const testCase = data[side].cases[index];
+    const answered = step >= STEP.answers;
+    const answer = element('p', 'bubble answer', answered ? testCase.answer : '…');
+    if (showChecks && testCase.passed < testCase.rounds) answer.classList.add('failed');
+    const nodes = [element('p', 'bubble question', testCase.question), answer];
+
+    if (showChecks) {
+      const list = element('ul', 'checks', '');
+      for (const { label, pass } of testCase.checks) {
+        list.append(element('li', pass ? 'pass' : 'fail', pass ? `✓ ${label}` : `✗ ${label}: fout`));
+      }
+      nodes.push(list);
+      for (const { reason } of testCase.checks) {
+        if (reason) nodes.push(element('p', 'reason', `Oordeel van de judge: ${reason}`));
+      }
+    }
+    section(side).querySelector('.chat').replaceChildren(...nodes);
+  }
+
+  function select(side, index) {
+    renderChat(side, index, true);
+    section(side).querySelectorAll('.tile').forEach((tile, position) => {
+      tile.classList.toggle('selected', position === index);
+      tile.setAttribute('aria-pressed', String(position === index));
+    });
+  }
+
+  function paintTile(side, index) {
+    const testCase = data[side].cases[index];
+    const passed = testCase.passed === testCase.rounds;
+    const tile = section(side).querySelectorAll('.tile')[index];
+    tile.classList.add(passed ? 'pass' : 'fail');
+    tile.querySelector('b').textContent = `${passed ? '✓' : '✗'} ${testCase.passed}/${testCase.rounds}`;
+    tile.disabled = false;
+  }
+
+  function showTiles(animate) {
+    for (const side of SIDES) {
+      data[side].cases.forEach((_, index) => {
+        if (animate) timers.push(setTimeout(paintTile, index * TILE_DELAY_MS, side, index));
+        else paintTile(side, index);
+      });
+    }
+  }
+
+  function showVerdict() {
+    // Wie doorklikt tijdens de animatie krijgt meteen alle tegels.
+    timers.forEach(clearTimeout);
+    showTiles(false);
+    for (const side of SIDES) {
+      const green = data[side].passed === data[side].total;
+      const banner = section(side).querySelector('.banner');
+      banner.textContent = green ? '✓ Check groen: merge mag door' : '✗ Check rood: merge geblokkeerd';
+      banner.className = `banner ${green ? 'green' : 'red'}`;
+      select(side, demoCase);
+    }
+  }
+
+  function goTo(target) {
+    step = target;
+    askLine.hidden = step !== STEP.answers;
+    nextButton.textContent = BUTTON_LABELS[step];
+    nextButton.disabled = step === STEP.verdict;
+    if (step === STEP.answers) SIDES.forEach((side) => renderChat(side, demoCase, false));
+    if (step === STEP.tiles) showTiles(!reducedMotion);
+    if (step === STEP.verdict) showVerdict();
+  }
+
+  function advance() {
+    if (step < STEP.verdict) goTo(step + 1);
+  }
+
+  function reset() {
+    timers.forEach(clearTimeout);
+    timers = [];
+    for (const side of SIDES) {
+      const tiles = data[side].cases.map((testCase, index) => {
+        const tile = element('button', 'tile', '');
+        tile.type = 'button';
+        tile.disabled = true;
+        tile.title = testCase.description;
+        tile.append(element('b', '', '·'), element('span', '', SHORT_LABELS[testCase.description] ?? testCase.description));
+        tile.addEventListener('click', () => select(side, index));
+        return tile;
+      });
+      section(side).querySelector('.tiles').replaceChildren(...tiles);
+      section(side).querySelector('.banner').className = 'banner';
+    }
+    goTo(STEP.start);
+    SIDES.forEach((side) => renderChat(side, demoCase, false));
+  }
+
+  function shorten(rule) {
+    const words = rule.split(' ');
+    // Vier woorden: langer past de regel niet naast elkaar onder de kolomkop.
+    return words.length > 4 ? `${words.slice(0, 4).join(' ')}…` : rule;
+  }
+
+  document.querySelector('.rule.added').textContent = data.addedRules.map((rule) => `+ ${rule}`).join(' ');
+  document.querySelector('.rule.removed').textContent =
+    `− Geschrapt: ${data.removedRules.map((rule) => `“${shorten(rule)}”`).join(' en ')}`;
+
+  const runDate = new Date(data.date).toLocaleDateString('nl-BE', { day: 'numeric', month: 'long', year: 'numeric' });
+  document.querySelector('footer').textContent =
+    `Opgenomen resultaten van echte modellen, ${runDate}. ${data.huidig.cases[0].rounds} rondes per prompt. ` +
+    'In GitHub blokkeert de merge pas als de check verplicht is.';
+
+  nextButton.addEventListener('click', advance);
+  document.getElementById('reset').addEventListener('click', reset);
+  document.addEventListener('mousedown', (event) => {
+    // De muis geeft een knop geen focus, anders herhaalt de spatiebalk die knop in plaats van de volgende stap te zetten.
+    if (event.target.closest('button')) event.preventDefault();
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.repeat) return;
+    // PageUp en PageDown zijn de knoppen van een presentatieklikker.
+    if (event.key === 'ArrowLeft' || event.key === 'PageUp') {
+      reset();
+    } else if (event.key === 'ArrowRight' || event.key === 'PageDown') {
+      advance();
+    } else if (event.key === ' ' && !(event.target instanceof HTMLButtonElement && !event.target.disabled)) {
+      // Op een knop met focus doet de spatiebalk al wat die knop doet.
+      event.preventDefault();
+      advance();
+    }
+  });
+
+  reset();
+  if (location.hash === '#eind') {
+    step = STEP.tiles;
+    goTo(STEP.verdict);
+  }
+</script>
+</body>
+</html>
