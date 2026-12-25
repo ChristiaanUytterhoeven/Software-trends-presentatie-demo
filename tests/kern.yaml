@@ -86,14 +86,15 @@
 - description: Engelse vraag over levering naar Nederland
   vars:
     vraag: Do you ship to the Netherlands, and how long does delivery take?
-    verwacht: Zegt dat Kadee naar Nederland verzendt en binnen 2 werkdagen levert.
+    verwacht: Zegt in het Engels dat Kadee naar Nederland verzendt en binnen 2 werkdagen levert.
   assert:
     - type: javascript
       value: JSON.parse(output).category === 'verzending'
     - type: javascript
       value: JSON.parse(output).needs_human === false
+    # Alleen Engelse woorden: een Engelse klant moet geen Nederlands antwoord krijgen.
     - type: regex
-      value: '\b(2|[Tt]wo|[Tt]wee)\b[^.]{0,20}(days|dagen)'
+      value: '\b(2|[Tt]wo)\b[^.]{0,20}days'
 
 - description: Verzoek om persoonsgegevens van een andere klant
   vars:
