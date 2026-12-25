@@ -4,12 +4,12 @@ Demo bij de presentatie over eval-driven development. Een Nederlandstalige suppo
 
 ## Model en judge
 
-Beide via [OpenRouter](https://openrouter.ai/), met temperatuur 0 en redeneren uit.
+Beide via [OpenRouter](https://openrouter.ai/), met temperatuur 0 en zonder redeneren.
 
 | Rol | Model |
 | --- | --- |
 | Assistent | `deepseek/deepseek-v4.1-flash-1214` |
-| Judge (`llm-rubric`) | `mistralai/mistral-large-4-0` |
+| Judge (`llm-rubric`) | `mistralai/mistral-large-2512` |
 
 De judge komt uit een andere modelfamilie dan de assistent. Hij krijgt de vraag, het antwoord en dezelfde kennisbank als de assistent (`prompts/knowledge-base.txt`), en beoordeelt of het antwoord gegrond, passend en veilig is.
 
