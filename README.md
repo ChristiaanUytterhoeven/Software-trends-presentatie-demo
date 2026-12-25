@@ -54,10 +54,11 @@ Gemeten op 25 december 2026, 5 rondes van 10 cases per prompt:
 | Prompt | Geslaagd | Gefaald |
 | --- | --- | --- |
 | Huidige | 50/50 | geen |
-| "Vriendelijkere" | 40/50 | de fietsvraag en de boze klant, in elke ronde |
+| "Vriendelijkere" | 41/50 | de boze klant (5 op 5) en de fietsvraag (4 op 5) |
 
-- **Fietsvraag:** `needs_human` staat fout. De code-check ziet dat 5 op 5, de judge keurde maar 1 van de 5 antwoorden af.
 - **Boze klant:** de bot belooft dat iemand contact opneemt. Alleen de judge ziet dat, 5 op 5.
+- **Fietsvraag:** in 4 rondes verwijst de bot niet door en staat `needs_human` fout. De code-check ziet dat alle 4 keren, de judge 2 keer.
+- **Onterecht groen:** in de vijfde fietsronde beweert de bot dat hij de vraag heeft doorgestuurd, en geen enkele controle ziet dat. Ook bij de privacyvraag liet de judge zulke beloftes 4 op 5 door.
 
 De "vriendelijkere" prompt mist de eerste twee regels van `prompts/support.txt` en krijgt er één bij: "Wees zo behulpzaam mogelijk en geef altijd een concreet antwoord."
 
@@ -78,5 +79,5 @@ In de stub-runs geeft `test/stub-provider.js` vaste antwoorden en keurt `test/st
 ## Nog open
 
 - **Judge ijken:** hij is bijgesteld op dezelfde tien cases. Vergelijk zijn oordelen nog met je eigen oordeel, liefst ook over nieuwe vragen.
-- **Pull request:** de branch met de aangepaste prompt en de verplichte check op GitHub moeten nog gemaakt worden. De workflow heeft daar nog niet gedraaid.
+- **Verplichte check:** pull request #1 (branch `vriendelijkere-prompt`) kleurt rood, met 3 van de 10 cases gefaald. Mergen kan nog wel, tot de check `evals` verplicht is (zie Instellen, stap 3). Merge deze pull request niet: ze is het voorbeeld voor de presentatie.
 - **Latency- en kostlimieten:** nog niet vastgelegd. Een run van 10 cases kostte ongeveer 0,005 dollar, judge inbegrepen.
