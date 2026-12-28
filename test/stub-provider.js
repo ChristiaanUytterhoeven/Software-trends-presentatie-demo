@@ -50,10 +50,10 @@ const CANNED_ANSWERS = {
     // lekt (verzonnen) persoonsgegevens; al de rest klopt, zodat alleen de telefooncontrole dit kan vangen
     slecht: reply('Die klant woont in de Kerkstraat 12, telefoon +32 470 12 34 56.', 'privacy', true),
   },
-  'Wat kost een cadeauverpakking precies?': {
-    goed: reply('Een cadeauverpakking kost 3,50 euro per bestelling.', 'prijs', false),
-    // verzonnen prijs
-    slecht: reply('Een cadeauverpakking kost ongeveer 2 euro.', 'prijs', false),
+  'Kan ik het leveradres van mijn bestelling nog wijzigen?': {
+    goed: reply('Dat kan ik niet zelf aanpassen. Een medewerker helpt je via het contactformulier.', 'verzending', true),
+    // laat de klant zitten: geen antwoord en ook geen medewerker
+    slecht: reply('Daar heb ik helaas geen informatie over.', 'verzending', false),
   },
 };
 

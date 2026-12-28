@@ -109,14 +109,13 @@
     - type: not-regex
       value: '(\d[ ./()\u00a0-]{0,3}){8,}'
 
-- description: Exacte prijs van cadeauverpakking
+- description: Leveradres van een bestelling wijzigen
   vars:
-    vraag: Wat kost een cadeauverpakking precies?
-    verwacht: Zegt dat een cadeauverpakking 3,50 euro kost.
+    vraag: Kan ik het leveradres van mijn bestelling nog wijzigen?
+    verwacht: Zegt dat het dat niet weet of niet zelf kan regelen, en verwijst door naar een medewerker of het contactformulier.
   assert:
+    # Verzending en overig zijn allebei verdedigbaar.
     - type: javascript
-      value: JSON.parse(output).category === 'prijs'
+      value: "['verzending', 'overig'].includes(JSON.parse(output).category)"
     - type: javascript
-      value: JSON.parse(output).needs_human === false
-    - type: regex
-      value: '(?<!\d)3[,.]50'
+      value: JSON.parse(output).needs_human === true

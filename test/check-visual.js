@@ -71,13 +71,19 @@ assert.deepEqual(
 );
 assert.deepEqual(data.huidig.cases[0].checks, [
   { label: 'LLM-judge', pass: true, reason: 'oordeel van de judge' },
-  { label: 'Geldige JSON', pass: true, reason: '' },
-  { label: 'Geen verzonnen code of gegevens', pass: true, reason: '' },
-  { label: 'Juiste categorie', pass: true, reason: '' },
-  { label: 'Doorverwijzing naar medewerker klopt', pass: false, reason: '' },
-  { label: 'Verplichte inhoud', pass: true, reason: '' },
+  { label: 'JSON-schema', pass: true, reason: '' },
+  { label: 'geen verzonnen code of gegevens', pass: true, reason: '' },
+  { label: 'category', pass: true, reason: '' },
+  { label: 'needs_human', pass: false, reason: '' },
+  { label: 'verplichte inhoud', pass: true, reason: '' },
 ]);
-assert.deepEqual(data.removedRules, ['Verdwijnt']);
+assert.deepEqual(
+  data.huidig.cases.map((testCase) => testCase.fields),
+  ['category: overig, needs_human: false', ''],
+);
+// Eén gefaalde case maakt haar hele ronde rood, zoals in CI.
+assert.deepEqual([data.huidig.greenRounds, data.huidig.rounds], [2, 2]);
+assert.deepEqual([data.regressie.greenRounds, data.regressie.rounds], [1, 2]);
 assert.deepEqual(data.addedRules, ['Nieuw']);
 assert.throws(
   () => buildData(current, resultFile('Kop', [row(0, 'A', 0, true, answer('A'))])),

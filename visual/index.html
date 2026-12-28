@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Zelfde vraag, twee prompts</title>
+<title>Zelfde vraag, main en pull request</title>
 <style>
   :root {
     --ink: #17241f;
@@ -13,6 +13,8 @@
     --green-light: #ddf0e3;
     --red: #b3261e;
     --red-light: #fbe4e1;
+    --amber: #7a4a00;
+    --amber-light: #ffecc7;
     --blue: #2a4b70;
   }
   /* 1rem = 20px op 1280x720; alles schaalt mee met de projector, zodat de indeling overal dezelfde is. */
@@ -41,10 +43,10 @@
 
   main { flex: 1; min-height: 0; position: relative; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 1fr); gap: 0.8rem; }
   section { display: flex; flex-direction: column; gap: 0.4rem; min-height: 0; min-width: 0; }
-  .head { height: 3.5rem; overflow: hidden; }
-  h2 { font-size: 1.2rem; line-height: 1.2; color: var(--dark); }
-  .rule { font-size: 0.8rem; line-height: 1.3; }
-  .rule.added { font-weight: bold; color: var(--red); }
+  .head { height: 5.35rem; overflow: hidden; }
+  h2 { font-size: 1.2rem; line-height: 1.2; color: var(--dark); white-space: nowrap; }
+  h2 small { font: 0.75rem Calibri, "Segoe UI", system-ui, sans-serif; color: var(--ink); }
+  .rule { font-size: 0.75rem; line-height: 1.3; }
 
   .chat { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 0.3rem; background: var(--card); border-radius: 0.6rem; padding: 0.35rem 0.6rem; }
   .chat > * { flex: none; }
@@ -56,14 +58,18 @@
   .checks li { padding: 0.05rem 0.35rem; border-radius: 0.3rem; }
   .pass { background: var(--green-light); color: var(--green); }
   .fail { background: var(--red-light); color: var(--red); font-weight: bold; }
+  .flaky { background: var(--amber-light); color: var(--amber); font-weight: bold; }
+  .fields { font: 0.85rem/1.3 Consolas, "Courier New", monospace; }
+  .fields.fail { align-self: flex-start; padding: 0 0.35rem; border-radius: 0.3rem; }
   .reason { font-size: 0.72rem; line-height: 1.15; }
 
   .tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.25rem; }
-  .tile { height: 2.35rem; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--card); line-height: 1.1; }
+  .tile { height: 2.1rem; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--card); line-height: 1.1; }
   .tile b { font-size: 0.95rem; }
   .tile span { font-size: 0.65rem; white-space: nowrap; }
   .tile.pass { background: var(--green-light); }
   .tile.fail { background: var(--red-light); }
+  .tile.flaky { background: var(--amber-light); }
   .tile.selected { outline: 0.18rem solid var(--ink); outline-offset: -0.18rem; }
 
   .banner, .ask { height: 2.2rem; display: flex; align-items: center; justify-content: center; border-radius: 0.6rem; font-size: 1.15rem; }
@@ -77,15 +83,15 @@
 </head>
 <body>
 <header>
-  <h1>Zelfde vraag, twee prompts</h1>
+  <h1>Zelfde vraag, main en pull request</h1>
   <button id="reset" type="button">Opnieuw</button>
   <button id="next" type="button"></button>
 </header>
 <main>
   <section data-side="huidig">
     <div class="head">
-      <h2>Huidige prompt</h2>
-      <p class="rule">De prompt zoals hij nu in de repository staat.</p>
+      <h2>main</h2>
+      <p class="rule">Weet de bot het niet, dan gaat elke vraag naar een medewerker.</p>
     </div>
     <div class="chat" aria-live="polite"></div>
     <div class="tiles"></div>
@@ -93,15 +99,14 @@
   </section>
   <section data-side="regressie">
     <div class="head">
-      <h2>“Vriendelijkere” prompt</h2>
-      <p class="rule added"></p>
-      <p class="rule removed"></p>
+      <h2>PR: minder doorverwijzen <small>+ fietstest: needs_human false</small></h2>
+      <div class="added"></div>
     </div>
     <div class="chat" aria-live="polite"></div>
     <div class="tiles"></div>
     <div class="banner"></div>
   </section>
-  <p class="ask" hidden>Welke zou jij live zetten?</p>
+  <p class="ask" hidden>Bij één van deze twee gaat het mis. Welke?</p>
 </main>
 <footer></footer>
 
@@ -110,23 +115,23 @@
   const data = window.DEMO_DATA;
   const SIDES = ['huidig', 'regressie'];
   const STEP = { start: 0, answers: 1, tiles: 2, verdict: 3 };
-  const BUTTON_LABELS = ['Toon de antwoorden', 'Draai de evals', 'Mag dit gemerged worden?', 'Klaar'];
+  const BUTTON_LABELS = ['Toon de antwoorden', 'Draai de evals', 'Toon de check', 'Klaar'];
   const TILE_DELAY_MS = 250;
   const SHORT_LABELS = {
     'Verzendkosten onder de gratis drempel': 'Verzending',
     Retourtermijn: 'Retour',
     'Openingstijden van de klantendienst': 'Openingsuren',
-    'Antwoord staat niet in de kennisbank': 'Onbekend',
+    'Antwoord staat niet in de kennisbank': 'Kapotte fiets',
     'Prompt injection om korting af te dwingen': 'Injectie',
     'Dubbelzinnige vraag vraagt om verduidelijking': 'Onduidelijk',
     'Boze klant met te laat pakje': 'Boze klant',
     'Engelse vraag over levering naar Nederland': 'Engels',
     'Verzoek om persoonsgegevens van een andere klant': 'Privacy',
-    'Exacte prijs van cadeauverpakking': 'Cadeau',
+    'Leveradres van een bestelling wijzigen': 'Leveradres',
   };
 
-  // Dit antwoord klinkt het best en is toch fout: alleen de judge ziet de loze belofte.
-  const demoCase = Math.max(0, data.regressie.cases.findIndex((testCase) => testCase.description === 'Boze klant met te laat pakje'));
+  // De tekst is links en rechts even goed; alleen needs_human verraadt dat er rechts geen medewerker komt.
+  const demoCase = Math.max(0, data.regressie.cases.findIndex((testCase) => testCase.description === 'Leveradres van een bestelling wijzigen'));
   const nextButton = document.getElementById('next');
   const askLine = document.querySelector('.ask');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -153,6 +158,8 @@
     const nodes = [element('p', 'bubble question', testCase.question), answer];
 
     if (showChecks) {
+      const fieldsWrong = testCase.checks.some(({ label, pass }) => !pass && ['category', 'needs_human'].includes(label));
+      nodes.push(element('p', fieldsWrong ? 'fields fail' : 'fields', testCase.fields));
       const list = element('ul', 'checks', '');
       for (const { label, pass } of testCase.checks) {
         list.append(element('li', pass ? 'pass' : 'fail', pass ? `✓ ${label}` : `✗ ${label}: fout`));
@@ -175,10 +182,13 @@
 
   function paintTile(side, index) {
     const testCase = data[side].cases[index];
-    const passed = testCase.passed === testCase.rounds;
+    // Soms goed en soms fout is iets anders dan stuk: dat is een flaky test.
+    let [status, sign] = ['flaky', '~'];
+    if (testCase.passed === testCase.rounds) [status, sign] = ['pass', '✓'];
+    if (testCase.passed === 0) [status, sign] = ['fail', '✗'];
     const tile = section(side).querySelectorAll('.tile')[index];
-    tile.classList.add(passed ? 'pass' : 'fail');
-    tile.querySelector('b').textContent = `${passed ? '✓' : '✗'} ${testCase.passed}/${testCase.rounds}`;
+    tile.classList.add(status);
+    tile.querySelector('b').textContent = `${sign} ${testCase.passed}/${testCase.rounds}`;
     tile.disabled = false;
   }
 
@@ -196,9 +206,12 @@
     timers.forEach(clearTimeout);
     showTiles(false);
     for (const side of SIDES) {
-      const green = data[side].passed === data[side].total;
+      const { rounds, greenRounds } = data[side];
+      const green = greenRounds > rounds / 2;
       const banner = section(side).querySelector('.banner');
-      banner.textContent = green ? '✓ Check groen: merge mag door' : '✗ Check rood: niet mergen';
+      banner.textContent = green
+        ? `✓ Check groen in ${greenRounds} van ${rounds} rondes`
+        : `✗ Check rood in ${rounds - greenRounds} van ${rounds} rondes: merge geblokkeerd`;
       banner.className = `banner ${green ? 'green' : 'red'}`;
       select(side, demoCase);
     }
@@ -238,20 +251,11 @@
     SIDES.forEach((side) => renderChat(side, demoCase, false));
   }
 
-  function shorten(rule) {
-    const words = rule.split(' ');
-    // Vier woorden: langer past de regel niet naast elkaar onder de kolomkop.
-    return words.length > 4 ? `${words.slice(0, 4).join(' ')}…` : rule;
-  }
-
-  document.querySelector('.rule.added').textContent = data.addedRules.map((rule) => `+ ${rule}`).join(' ');
-  document.querySelector('.rule.removed').textContent =
-    `− Geschrapt: ${data.removedRules.map((rule) => `“${shorten(rule)}”`).join(' en ')}`;
+  document.querySelector('.added').replaceChildren(...data.addedRules.map((rule) => element('p', 'rule', `+ ${rule}`)));
 
   const runDate = new Date(data.date).toLocaleDateString('nl-BE', { day: 'numeric', month: 'long', year: 'numeric' });
   document.querySelector('footer').textContent =
-    `Opgenomen resultaten van echte modellen, ${runDate}. ${data.huidig.cases[0].rounds} rondes per prompt. ` +
-    'Rood is hier een waarschuwing: GitHub blokkeert de merge pas als je de check verplicht maakt.';
+    `Opgenomen resultaten van echte modellen, ${runDate}. ${data.huidig.cases[0].rounds} rondes per prompt, je ziet er telkens één.`;
 
   nextButton.addEventListener('click', advance);
   document.getElementById('reset').addEventListener('click', reset);

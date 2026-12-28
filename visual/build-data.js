@@ -7,11 +7,11 @@ const PROMPTFOO_ERROR = 2;
 
 function checkLabel({ type, value }) {
   if (type === 'llm-rubric') return 'LLM-judge';
-  if (type === 'is-json') return 'Geldige JSON';
+  if (type === 'is-json') return 'JSON-schema';
   const source = String(value);
-  if (source.includes('.category')) return 'Juiste categorie';
-  if (source.includes('needs_human')) return 'Doorverwijzing naar medewerker klopt';
-  return type === 'not-regex' ? 'Geen verzonnen code of gegevens' : 'Verplichte inhoud';
+  if (source.includes('.category')) return 'category';
+  if (source.includes('needs_human')) return 'needs_human';
+  return type === 'not-regex' ? 'geen verzonnen code of gegevens' : 'verplichte inhoud';
 }
 
 function toCheck({ assertion, pass, reason }) {
@@ -29,6 +29,15 @@ function answerText(output) {
   return String(output ?? '');
 }
 
+function outputFields(output) {
+  try {
+    const { category, needs_human } = JSON.parse(output);
+    return `category: ${category}, needs_human: ${needs_human}`;
+  } catch {
+    return '';
+  }
+}
+
 function summarizeCase(rows) {
   const rounds = [...rows].sort((a, b) => a.repeatIndex - b.repeatIndex);
   // Een rode tegel moet een rood antwoord tonen.
@@ -37,6 +46,7 @@ function summarizeCase(rows) {
     description: shown.testCase.description,
     question: shown.vars.vraag,
     answer: answerText(shown.response?.output),
+    fields: outputFields(shown.response?.output),
     passed: rounds.filter((row) => row.success).length,
     rounds: rounds.length,
     checks: (shown.gradingResult?.componentResults ?? []).map(toCheck),
@@ -51,9 +61,14 @@ function summarizeRun({ results }) {
     rowsByCase.set(description, [...(rowsByCase.get(description) ?? []), row]);
   }
   const cases = [...rowsByCase.values()].map(summarizeCase);
+  // CI draait elke case één keer, dus één ronde staat voor één check: die is pas groen als alles slaagt.
+  const rounds = new Set(results.results.map((row) => row.repeatIndex));
+  const redRounds = new Set(results.results.filter((row) => !row.success).map((row) => row.repeatIndex));
   return {
     passed: cases.reduce((sum, testCase) => sum + testCase.passed, 0),
     total: results.results.length,
+    rounds: rounds.size,
+    greenRounds: rounds.size - redRounds.size,
     cases,
   };
 }
@@ -71,7 +86,7 @@ function missingLines(lines, otherLines) {
  *
  * @param {object} currentResults Resultaten van de huidige prompt.
  * @param {object} regressionResults Resultaten van de aangepaste prompt, met dezelfde testcases.
- * @returns {object} Datum, samenvatting per prompt en de geschrapte en toegevoegde promptregels.
+ * @returns {object} Datum, samenvatting per prompt en de toegevoegde promptregels.
  * @throws {Error} Als een run API-fouten bevat of de twee bestanden niet dezelfde testcases bevatten.
  */
 function buildData(currentResults, regressionResults) {
@@ -94,7 +109,6 @@ function buildData(currentResults, regressionResults) {
     date: currentResults.results.timestamp,
     huidig,
     regressie,
-    removedRules: missingLines(currentLines, regressionLines),
     addedRules: missingLines(regressionLines, currentLines),
   };
 }
