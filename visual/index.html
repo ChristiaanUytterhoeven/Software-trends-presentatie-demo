@@ -198,7 +198,7 @@
     for (const side of SIDES) {
       const green = data[side].passed === data[side].total;
       const banner = section(side).querySelector('.banner');
-      banner.textContent = green ? '✓ Check groen: merge mag door' : '✗ Check rood: merge geblokkeerd';
+      banner.textContent = green ? '✓ Check groen: merge mag door' : '✗ Check rood: niet mergen';
       banner.className = `banner ${green ? 'green' : 'red'}`;
       select(side, demoCase);
     }
@@ -251,7 +251,7 @@
   const runDate = new Date(data.date).toLocaleDateString('nl-BE', { day: 'numeric', month: 'long', year: 'numeric' });
   document.querySelector('footer').textContent =
     `Opgenomen resultaten van echte modellen, ${runDate}. ${data.huidig.cases[0].rounds} rondes per prompt. ` +
-    'In GitHub blokkeert de merge pas als de check verplicht is.';
+    'Rood is hier een waarschuwing: GitHub blokkeert de merge pas als je de check verplicht maakt.';
 
   nextButton.addEventListener('click', advance);
   document.getElementById('reset').addEventListener('click', reset);

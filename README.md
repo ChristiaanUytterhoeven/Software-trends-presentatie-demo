@@ -29,7 +29,7 @@ De judge komt uit een andere modelfamilie dan de assistent. Hij krijgt de vraag,
 
 1. Zet je sleutel in een bestand `.env` in deze map: `OPENROUTER_API_KEY=...`. Het bestand staat in `.gitignore`.
 2. GitHub: voeg een repository secret `OPENROUTER_API_KEY` toe (Settings > Secrets and variables > Actions).
-3. GitHub: maak de check `evals` verplicht in de branch protection van `main`. Zonder die stap blokkeert een rode eval de merge niet. De check is pas te kiezen nadat de workflow een keer gedraaid heeft.
+3. Optioneel: maak de check `evals` verplicht in de branch protection van `main`. In deze repository staat dat bewust uit: een rode check waarschuwt, maar mergen kan nog. In een team zet je hem aan, dan blokkeert GitHub de merge. De check is pas te kiezen nadat de workflow een keer gedraaid heeft.
 
 Pull requests vanuit een fork of van Dependabot krijgen deze secret niet, dus daar faalt de stap `npm run eval`.
 
@@ -62,6 +62,8 @@ Gemeten op 25 december 2026, 5 rondes van 10 cases per prompt:
 
 De "vriendelijkere" prompt mist de eerste twee regels van `prompts/support.txt` en krijgt er één bij: "Wees zo behulpzaam mogelijk en geef altijd een concreet antwoord."
 
+Pull request #1 (branch `vriendelijkere-prompt`) laat dit ook op GitHub zien: de check is rood, met 3 van de 10 cases gefaald. Merge ze niet, ze is het voorbeeld voor de presentatie.
+
 Nieuwe data (kost geld):
 
 1. `npm run eval -- --repeat 5 -o output/huidig.json`
@@ -79,5 +81,4 @@ In de stub-runs geeft `test/stub-provider.js` vaste antwoorden en keurt `test/st
 ## Nog open
 
 - **Judge ijken:** hij is bijgesteld op dezelfde tien cases. Vergelijk zijn oordelen nog met je eigen oordeel, liefst ook over nieuwe vragen.
-- **Verplichte check:** pull request #1 (branch `vriendelijkere-prompt`) kleurt rood, met 3 van de 10 cases gefaald. Mergen kan nog wel, tot de check `evals` verplicht is (zie Instellen, stap 3). Merge deze pull request niet: ze is het voorbeeld voor de presentatie.
 - **Latency- en kostlimieten:** nog niet vastgelegd. Een run van 10 cases kostte ongeveer 0,005 dollar, judge inbegrepen.
