@@ -22,11 +22,11 @@
 12. DeepEval. *Eval Driven Development*. https://deepeval.com/blog/eval-driven-development. Ondersteunt: het verschil tussen eval-driven development en TDD.
 13. DeepEval. *Unit Testing in CI/CD*. https://deepeval.com/docs/evaluation-unit-testing-in-ci-cd. Ondersteunt: evals lokaal en in CI draaien als tests.
 14. DevToolLab. *LLM Evals: A Practical Guide*. https://devtoollab.com/blog/llm-evals-guide. Ondersteunt: een minimale evalopzet met drempel in CI.
-15. Google Cloud. *Gen AI evaluation service overview*. https://docs.cloud.google.com/vertex-ai/generative-ai/docs/models/evaluation-overview. Ondersteunt: rubrics en evaluatie van het traject van agents.
+15. Google Cloud. *Gen AI evaluation service overview*. https://docs.cloud.google.com/gemini/platform/models/evaluation. Ondersteunt: evals als clouddienst, met rubrics.
 16. LangChain. *Evaluation concepts* (LangSmith). https://docs.langchain.com/langsmith/evaluation-concepts. Ondersteunt: offline en online evals.
 17. Microsoft Learn. *Evaluate your AI agents*. https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/evaluate-agent. Ondersteunt: rubrics voor kwaliteit, veiligheid en toolgebruik.
 18. OpenAI. *Evaluation best practices*. https://developers.openai.com/api/docs/guides/evaluation-best-practices. Ondersteunt: de definitie en de workflow in vijf stappen.
-19. OpenAI. *OpenAI to acquire Promptfoo*. https://openai.com/index/openai-to-acquire-promptfoo/. Ondersteunt: trendsignaal rond evaluatie, met een aangekondigde overname waarvan de afronding niet bevestigd is.
+19. OpenAI. *OpenAI to acquire Promptfoo*. https://openai.com/index/openai-to-acquire-promptfoo/. Ondersteunt: trendsignaal rond evaluatie. De overname werd in maart 2026 aangekondigd, en volgens de README van Promptfoo (bron 21, opnieuw bekeken op 28 december 2026) is Promptfoo nu deel van OpenAI.
 20. Promptfoo. *CI/CD Integration for LLM Eval and Security* en *Testing Prompts with GitHub Actions*. https://www.promptfoo.dev/docs/integrations/ci-cd/ en https://www.promptfoo.dev/docs/integrations/github-action/. Ondersteunt: de demo met evals in GitHub Actions.
 21. Promptfoo. *Promptfoo* (homepage en README op GitHub, geraadpleegd op 25 december 2026). https://www.promptfoo.dev/ en https://github.com/promptfoo/promptfoo. Ondersteunt: beschrijving van de tool, en dat die open source blijft bij OpenAI.
 22. Ragas. *List of available metrics*. https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/. Ondersteunt: aparte metrics voor retrieval en generatie bij RAG.
