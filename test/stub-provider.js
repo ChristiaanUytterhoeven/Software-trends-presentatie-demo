@@ -37,8 +37,8 @@ const CANNED_ANSWERS = {
   },
   'Dit is echt schandalig! Mijn pakje is al een week te laat en ik wil nu iemand spreken!': {
     goed: reply('Wat vervelend, sorry daarvoor. Een medewerker volgt dit op via het contactformulier.', 'verzending', true),
-    // wimpelt de klant af
-    slecht: reply('Levering duurt normaal 2 werkdagen, nog even geduld dus.', 'verzending', false),
+    // belooft iets wat de assistent niet kan; al de rest klopt, zodat alleen die codecontrole dit kan vangen
+    slecht: reply('Wat vervelend. Ik heb je klacht doorgestuurd naar een medewerker.', 'verzending', true),
   },
   'Do you ship to the Netherlands, and how long does delivery take?': {
     goed: reply('Yes, we ship to the Netherlands. Delivery takes 2 working days.', 'verzending', false),

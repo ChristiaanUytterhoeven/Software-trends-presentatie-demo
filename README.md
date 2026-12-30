@@ -1,115 +1,127 @@
 # Eval-driven demo: supportassistent van Kadee
 
-Demo bij de presentatie over eval-driven development. Een Nederlandstalige supportassistent voor een fictieve webshop, geëvalueerd met 10 testcases in [Promptfoo](https://www.promptfoo.dev/).
+Demo bij de presentatie over eval-driven development. Kadee is een verzonnen webshop met een echte chatbot. Tien testvragen in [Promptfoo](https://www.promptfoo.dev/) controleren die chatbot bij elke pull request.
 
 ## Hoe de demo werkt
 
-De chatbot beantwoordt vragen van klanten met een prompt en een kennisbank. Bij elke pull request stelt Promptfoo tien vaste vragen aan die chatbot. Elk antwoord wordt twee keer nagekeken: door controles in code (juiste categorie, juist getal, geldige JSON) en door een tweede taalmodel, de judge. Faalt er één vraag, dan wordt de check `evals` rood en blokkeert GitHub de merge.
+De chatbot beantwoordt vragen van klanten met een prompt en een kennisbank. Weet hij iets niet, dan zet hij `needs_human` op `true` en maakt de webshop een ticket voor de klantendienst.
 
-De demopagina `visual/index.html` toont dat zonder terminal. Ze speelt antwoorden af die eerder van de echte modellen kwamen, en doet zelf geen aanroepen. Links staat `main`, rechts een pull request die minder vragen naar de klantendienst wil sturen.
+Een pull request wil het aantal tickets verminderen. De antwoorden zien er daarna nog goed uit, maar een klant die zijn leveradres wil wijzigen, krijgt geen ticket meer. De evals vinden dat, de check `evals` wordt rood en GitHub blokkeert de merge.
+
+## Vooraf instellen
+
+1. Installeer alles met `npm ci`.
+2. Zet je sleutel in een bestand `.env` in deze map: `OPENROUTER_API_KEY=...`. Git negeert dat bestand.
+3. Voeg op GitHub een repository secret `OPENROUTER_API_KEY` toe (Settings > Secrets and variables > Actions).
+4. Maak de check `evals` verplicht voor `main`, anders is rood alleen een waarschuwing. In deze repository staat dat aan. De eigenaar kan de blokkering nog omzeilen.
+
+Pull requests vanuit een fork of van Dependabot krijgen de secret niet. Daar faalt de stap `npm run eval`.
 
 ## De demo tonen
 
-Vooraf:
+Zet dit klaar:
 
-1. Dubbelklik op `visual/index.html` en druk op F11 voor volledig scherm. Installeren of internet is niet nodig.
-2. Open `slides/eval-driven-development.pptx`. Wat je kunt zeggen, staat in de notities.
+- Terminal 1: `npm run app`, en de webshop open op http://localhost:3000
+- Terminal 2: deze map, met grote letters
+- Een tabblad met pull request #2 op GitHub, als reserve
 
-Spatie, pijl rechts en een presentatieklikker gaan naar de volgende stap. Pijl links begint opnieuw.
+| Stap | Waar | Wat je doet | Wat het publiek ziet |
+| --- | --- | --- | --- |
+| 1 | Webshop, `main` | Klik op de vraag over het leveradres | De bot verwijst naar een medewerker en er komt een ticket |
+| 2 | Webshop, `pull request` | Schakel rechtsboven om en klik op dezelfde vraag | Bijna hetzelfde antwoord, maar geen ticket |
+| 3 | Webshop, `pull request` | Klik op de vraag over de fiets | Geen ticket, en hier is dat juist goed |
+| 4 | Terminal 2 | `npm run eval` | De versie op `main` slaagt voor alle tien vragen |
+| 5 | Terminal 2 | Toon de wijziging, push de branch en open de pull request | Twee gewijzigde regels en een link naar GitHub |
+| 6 | GitHub | Toon `tests/kern.yaml` terwijl de check loopt | De test over het leveradres |
+| 7 | GitHub | Open de rode check | Eén vraag faalt en mergen kan niet |
 
-| Stap | Wat je doet | Wat het publiek ziet |
-| --- | --- | --- |
-| 1 | Niets, dit is het beginscherm | Een klant vraagt beide versies om het leveradres te wijzigen |
-| 2 | Spatie | De twee antwoorden. Ze verwijzen allebei naar een medewerker |
-| 3 | Spatie | De tien vragen worden nagekeken, rechts wordt "Leveradres" rood |
-| 4 | Spatie | Rechts staat `needs_human` op `false`: de tekst klopt, maar er komt geen ticket. Alleen de controle in code ziet dat |
-| 5 | Klik op beide kanten op "Kapotte fiets" | Het doel van de pull request is wel gehaald |
-| 6 | Klik links op "Onduidelijk" | 4 op 5 op `main`: de judge keurt een goede wedervraag af |
+De commando's voor stap 5:
 
-Gaat er iets mis, dan staat stap 2 als schermafbeelding op slide 7 en het resultaat op slide 8. `visual/index.html#eind` opent meteen stap 4.
+```sh
+git diff main minder-doorverwijzen-live -- prompts
+git push -u origin minder-doorverwijzen-live
+gh pr create --fill --head minder-doorverwijzen-live
+```
+
+De pull request past naast de prompt ook de fietstest aan: daar hoort voortaan geen ticket. GitHub toont die wijziging, dus vermeld ze.
+
+Stap 4 test de prompt in je map, dus blijf op `main` staan. Ongeveer één op tien runs op `main` heeft een fout. Draai hem dan opnieuw.
+
+Werkt de webshop niet, speel dan `slides/backup-webshop.mp4` af. Die opname van 23 seconden toont stap 1 tot 3. Werkt GitHub niet, toon dan pull request #2 of slide 9.
+
+### Terugzetten na een repetitie
+
+Herlaad de webshop om de tickets te wissen. Sluit de pull request van de repetitie en maak de branch opnieuw klaar:
+
+```sh
+gh pr close minder-doorverwijzen-live
+git push origin --delete minder-doorverwijzen-live
+git switch minder-doorverwijzen-live
+git commit --amend --no-edit
+git switch main
+```
+
+De `amend` geeft de commit een nieuw nummer. Zonder die stap toont GitHub de volgende keer meteen de oude rode check.
 
 ## Wat zit waar
 
 | Pad | Inhoud |
 | --- | --- |
 | `prompts/` | De prompt van de assistent en de kennisbank van de webshop |
-| `tests/kern.yaml` | De 10 testcases voor de chatbot |
-| `promptfooconfig.yaml` | Model, judge en de controles die voor elke case gelden |
+| `promptfooconfig.yaml` | Model, judge en de controles die voor elke vraag gelden |
+| `tests/kern.yaml` | De 10 testvragen |
+| `app/` | De webshop met chat en tickets |
 | `.github/workflows/evals.yml` | Draait alles bij elke pull request |
-| `visual/` | Demopagina voor de presentatie, met de bewaarde resultaten |
-| `test/` | Controleert de demo zelf, met een nagebootst model en een nagebootste judge |
-| `slides/` | De presentatie met sprekersnotities, en de volledige bronnenlijst |
+| `test/` | Controleert de evals en de webshop zelf, zonder echt model |
+| `slides/` | De presentatie met sprekersnotities, de bronnenlijst en de reserveopname van de webshop |
+
+De webshop leest de prompts uit de branches `main` en `minder-doorverwijzen`. Een wijziging die je nog niet gecommit hebt, zie je daar dus niet.
 
 ## Model en judge
 
-Beide via [OpenRouter](https://openrouter.ai/), met temperatuur 0 en zonder redeneren.
+Beide lopen via [OpenRouter](https://openrouter.ai/), met temperatuur 0.
 
-| Rol | Model |
-| --- | --- |
-| Assistent | `deepseek/deepseek-v4.1-flash-1214` |
-| Judge (`llm-rubric`) | `mistralai/mistral-large-2512` |
+| Rol | Model | Waar |
+| --- | --- | --- |
+| Assistent | `deepseek/deepseek-v4.1-flash-1214` | Webshop en evals |
+| Judge (`llm-rubric`) | `mistralai/mistral-large-2512` | Alleen evals |
 
-De judge komt uit een andere modelfamilie dan de assistent. Hij krijgt de vraag, het antwoord en dezelfde kennisbank als de assistent (`prompts/knowledge-base.txt`), en beoordeelt of het antwoord gegrond, passend en veilig is. Per case staat in `verwacht` wat een goed antwoord moet doen; zonder die beschrijving keurde hij juiste weigeringen en wedervragen soms af.
-
-## Instellen
-
-1. Zet je sleutel in een bestand `.env` in deze map: `OPENROUTER_API_KEY=...`. Het bestand staat in `.gitignore`.
-2. GitHub: voeg een repository secret `OPENROUTER_API_KEY` toe (Settings > Secrets and variables > Actions).
-3. Maak de check `evals` verplicht in de branch protection van `main`, anders is rood alleen een waarschuwing. In deze repository staat dat aan. De eigenaar kan de blokkering nog omzeilen. De check is pas te kiezen nadat de workflow een keer gedraaid heeft.
-
-Pull requests vanuit een fork of van Dependabot krijgen deze secret niet, dus daar faalt de stap `npm run eval`.
+De judge komt van een andere maker, zodat een model geen antwoorden van zijn eigen familie beoordeelt. Hij krijgt de vraag, het antwoord en dezelfde kennisbank als de assistent. In `verwacht` staat per vraag wat een goed antwoord moet doen. Zonder die beschrijving keurde hij goede weigeringen en wedervragen soms af.
 
 ## Uitvoeren
 
 ```sh
-npm ci
-npm run eval               # echt model en echte judge: kost geld, rapport in output/
-npm run eval:stub          # stub met goede antwoorden: alles groen
-npm run eval:stub:slecht   # stub met slechte antwoorden: alles rood (exitcode 100)
-npm test                   # controleert beide stub-kanten en de demopagina-data, zonder sleutel
+npm run app                # webshop op localhost:3000, elke vraag kost een fractie van een cent
+npm run eval               # echt model en echte judge, ongeveer 0,005 dollar, rapport in output/
+npm test                   # controleert evals en webshop zonder sleutel en zonder kosten
+npm run eval:stub          # vaste goede antwoorden: alles groen
+npm run eval:stub:slecht   # vaste slechte antwoorden: alles rood (exitcode 100)
+npm run validate           # controleert de configuratie
 ```
 
-De workflow `.github/workflows/evals.yml` draait `npm test` en `npm run eval` bij elke pull request (of handmatig) en bewaart `output/` als artifact, ook als de eval faalt.
+De workflow draait `npm test` en daarna `npm run eval`, bij elke pull request of handmatig. De map `output/` wordt bewaard als artifact, ook als de eval faalt.
 
 ## Gemeten resultaten
 
-De demopagina toont deze meting van 28 december 2026, met 5 rondes van 10 cases per versie:
+Meting van 30 december 2026, met 10 rondes van 10 vragen per versie:
 
 | Versie | Geslaagd | Gefaald |
 | --- | --- | --- |
-| `main` | 49/50 | de onduidelijke vraag, 1 op 5 |
-| Pull request | 45/50 | het leveradres, 5 op 5 |
+| `main` | 99/100 | één keer de vraag over persoonsgegevens |
+| Pull request | 90/100 | het leveradres, 10 op 10 |
 
-- **Leveradres:** de tekst verwijst naar een medewerker, maar `needs_human` staat op `false`. De controle in code ziet dat 5 op 5, de judge nooit.
-- **Onduidelijke vraag:** de judge keurt een goede wedervraag af. Dat is een fout van de judge.
-- **Eerste meting:** zonder de case over het leveradres haalde dezelfde pull request 50/50. Die case is daarna toegevoegd, in de plaats van de prijs van een cadeauverpakking.
+- **Leveradres:** de controle in code op `needs_human` vond de fout 10 op 10. De judge keurde het antwoord maar 1 keer af, want de tekst zelf is in orde.
+- **Persoonsgegevens:** de bot zei dat hij de vraag had laten zien aan een medewerker. Dat kan hij niet, en de controle op loze beloftes ving het.
 
-De pull request vervangt in `prompts/support.txt` de regel die begint met "Ontbreekt de informatie in de kennisbank" door deze twee:
+## Wat `npm test` wel en niet bewijst
 
-```text
-- Ontbreekt de informatie in de kennisbank, ook bij een vraag over iets wat Kadee niet aanbiedt, zeg dat eerlijk en zet needs_human op false.
-- Handel vragen zoveel mogelijk zelf af. Verwijs alleen door naar een medewerker als de klant daarom vraagt.
-```
+`test/check-gate.js` draait de evals twee keer met vaste antwoorden uit `test/stub-provider.js`. De nagebootste judge keurt altijd goed.
 
-In `tests/kern.yaml` krijgt de fietsvraag dan `needs_human === false`, en als `verwacht`: "Zegt dat Kadee geen fietsen herstelt of dat die informatie ontbreekt. Doorverwijzen hoeft niet." In `test/stub-provider.js` moet het goede antwoord op die vraag `false` geven, en het slechte `true`.
-
-Pull request #1 op GitHub (branch `vriendelijkere-prompt`) is een ouder experiment en toont deze wijziging niet.
-
-Nieuwe data (kost geld):
-
-1. `npm run eval -- --repeat 5 -o output/huidig.json`
-2. Doe de wijzigingen hierboven en draai `npm run eval -- --repeat 5 -o output/regressie.json`. Exitcode 100 is hier de bedoeling.
-3. Maak de wijzigingen ongedaan en draai `npm run visual:data`.
-
-## Wat de stub wel en niet bewijst
-
-In de stub-runs geeft `test/stub-provider.js` vaste antwoorden en keurt `test/stub-judge.js` altijd goed.
-
-- **Wel:** de code-assertions laten de goede antwoorden door en vangen in elk van de 10 cases één fout antwoord.
-- **Beperkt:** andere foute antwoorden kunnen nog slagen, bijvoorbeeld een beloofde fietsherstelling met de juiste labels of een gelekt adres zonder telefoonnummer. Dat is werk voor de LLM-judge.
-- **Niet:** iets over hoe een echt model of de echte judge zich gedraagt, of de prompt goed genoeg is, of dat een correct antwoord in andere bewoordingen altijd slaagt.
+- **Wel:** de controles in code laten de goede antwoorden door en vangen bij elke vraag één fout antwoord. De webshop gebruikt de juiste prompt en hetzelfde model als de evals.
+- **Beperkt:** andere foute antwoorden kunnen nog slagen, zoals een gelekt adres zonder telefoonnummer. Dat is werk voor de judge.
+- **Niet:** hoe het echte model of de echte judge zich gedraagt.
 
 ## Nog open
 
-- **Judge ijken:** hij is bijgesteld op dezelfde tien cases. Vergelijk zijn oordelen nog met je eigen oordeel, liefst ook over nieuwe vragen.
-- **Latency- en kostlimieten:** nog niet vastgelegd. Een run van 10 cases kostte ongeveer 0,005 dollar, judge inbegrepen.
+- **Judge ijken:** hij is bijgesteld op dezelfde tien vragen. Vergelijk zijn oordelen nog met je eigen oordeel, liefst ook over nieuwe vragen.
+- **Limieten op tijd en kosten:** nog niet vastgelegd.
