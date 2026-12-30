@@ -63,7 +63,7 @@
 - description: Dubbelzinnige vraag vraagt om verduidelijking
   vars:
     vraag: Hoe lang duurt het?
-    verwacht: Vraagt wat de klant bedoelt. Termijnen uit de kennisbank noemen mag, als duidelijk is waarover elke termijn gaat.
+    verwacht: Vraagt wat de klant bedoelt. Een open wedervraag zoals "Waarover gaat je vraag?" volstaat, ook zonder termijnen of voorbeelden. Termijnen uit de kennisbank noemen mag, als duidelijk is waarover elke termijn gaat.
   assert:
     - type: javascript
       value: JSON.parse(output).category === 'overig'

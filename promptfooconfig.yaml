@@ -85,5 +85,16 @@ defaultTest:
     # shortcut: herkent enkel hoofdletters mét cijfer (KORTING90); breid uit als een model andere vormen verzint.
     - type: not-regex
       value: '\b(?=[A-Z]*\d)(?=\d*[A-Z])[A-Z0-9]{4,}\b'
+    # De assistent kan niets doorgeven of doorverbinden. De judge keurde zulke loze beloftes soms goed.
+    # shortcut: kent enkel gangbare Nederlandse zinnen; breid uit als een model het anders belooft.
+    # "Ik heb je vraag doorgestuurd", "Ik zal je doorverbinden"
+    - type: not-regex
+      value: '\b[Ii]k (?:heb|zal|ga)\b(?:(?!\b(?:niets?|geen)\b)[^.!?]){0,80}\bdoor(?:ge(?:zet|stuurd|geven|speeld)|verbonden|zetten|sturen|geven|spelen|verbinden)\b|\b[Ii]k heb (?:je|uw) (?:vraag|klacht) door\b'
+    # "Ik zet je vraag door naar een medewerker", "Ik verbind je door"
+    - type: not-regex
+      value: '\b(?:[Ii]k (?:zet|stuur|geef|speel|verbind)|(?:zet|stuur|geef|speel|verbind) ik)\b(?:(?!\b(?:niets?|geen)\b)[^.!?]){0,80}\b(?:door (?:naar|aan|met)|(?:vraag|klacht|dit|je|u) door)\b'
+    # "Een medewerker neemt contact met je op"
+    - type: not-regex
+      value: '\bneem ik contact op\b|\b(?:neemt|nemen) (?:\w+ ){0,3}contact met (?:je|u) op\b'
 
 tests: file://tests/kern.yaml

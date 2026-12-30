@@ -6,8 +6,8 @@
     "eval:stub": "PROMPTFOO_CONFIG_DIR=.promptfoo PROMPTFOO_DISABLE_TELEMETRY=1 PROMPTFOO_DISABLE_UPDATE=1 promptfoo eval --no-cache --no-share -r file://test/stub-provider.js --grader file://test/stub-judge.js",
     "eval:stub:slecht": "STUB_MODE=slecht npm run eval:stub",
     "validate": "PROMPTFOO_CONFIG_DIR=.promptfoo PROMPTFOO_DISABLE_TELEMETRY=1 PROMPTFOO_DISABLE_UPDATE=1 promptfoo validate",
-    "test": "node test/check-gate.js && node test/check-visual.js",
-    "visual:data": "node visual/build-data.js output/huidig.json output/regressie.json"
+    "app": "node --env-file=.env app/server.js",
+    "test": "node test/check-gate.js && node test/check-app.js"
   },
   "devDependencies": {
     "promptfoo": "0.128.0"
