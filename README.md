@@ -6,7 +6,7 @@ Demo bij de presentatie over eval-driven development. Kadee is een verzonnen web
 
 De chatbot beantwoordt vragen van klanten met een prompt en een kennisbank. Weet hij iets niet, dan zet hij `needs_human` op `true` en maakt de webshop een ticket voor de klantendienst.
 
-Een pull request wil het aantal tickets verminderen. De antwoorden zien er daarna nog goed uit, maar een klant die zijn leveradres wil wijzigen, krijgt geen ticket meer. De evals vinden dat, de check `evals` wordt rood en GitHub blokkeert de merge.
+Een pull request wil het aantal tickets verminderen. De antwoorden zien er daarna nog goed uit, maar een klant die zijn leveradres wil wijzigen, krijgt geen ticket meer. De evals vinden dat, de check `evals` wordt rood en GitHub blokkeert de merge. Daarna push je een betere prompt en wordt de check groen.
 
 ## Vooraf instellen
 
@@ -23,45 +23,45 @@ Zet dit klaar:
 
 - Terminal 1: `npm run app`, en de webshop open op http://localhost:3000
 - Terminal 2: deze map, met grote letters
-- Een tabblad met pull request #2 op GitHub, als reserve
+- Een tabblad met pull request #2 op GitHub, met de rode check
 
 | Stap | Waar | Wat je doet | Wat het publiek ziet |
 | --- | --- | --- | --- |
 | 1 | Webshop, `main` | Klik op de vraag over het leveradres | De bot verwijst naar een medewerker en er komt een ticket |
 | 2 | Webshop, `pull request` | Schakel rechtsboven om en klik op dezelfde vraag | Bijna hetzelfde antwoord, maar geen ticket |
 | 3 | Webshop, `pull request` | Klik op de vraag over de fiets | Geen ticket, en hier is dat juist goed |
-| 4 | Terminal 2 | `npm run eval` | De versie op `main` slaagt voor alle tien vragen |
-| 5 | Terminal 2 | Toon de wijziging, push de branch en open de pull request | Twee gewijzigde regels en een link naar GitHub |
-| 6 | GitHub | Toon `tests/kern.yaml` terwijl de check loopt | De test over het leveradres |
-| 7 | GitHub | Open de rode check | Eén vraag faalt en mergen kan niet |
+| 4 | GitHub | Open pull request #2 en de rode check | De vraag over het leveradres faalt en mergen kan niet |
+| 5 | Terminal 2 | Toon de oplossing en draai de evals | Twee aangepaste regels, daarna slagen alle tien vragen |
+| 6 | Terminal 2 | Push de oplossing naar de pull request | De check op GitHub start opnieuw |
+| 7 | GitHub | Toon `tests/kern.yaml` terwijl de check loopt | De check wordt groen en mergen kan |
 
-De commando's voor stap 5:
+De commando's voor stap 5 en 6:
 
 ```sh
-git diff main minder-doorverwijzen-live -- prompts
-git push -u origin minder-doorverwijzen-live
-gh pr create --fill --head minder-doorverwijzen-live
+git switch minder-doorverwijzen-fix
+git diff minder-doorverwijzen -- prompts
+npm run eval
+git push origin minder-doorverwijzen-fix:minder-doorverwijzen
 ```
 
 De pull request past naast de prompt ook de fietstest aan: daar hoort voortaan geen ticket. GitHub toont die wijziging, dus vermeld ze.
 
-Stap 4 test de prompt in je map, dus blijf op `main` staan. Ongeveer één op tien runs op `main` heeft een fout. Draai hem dan opnieuw.
+Klik in stap 7 niet op de mergeknop. Anders kun je de demo niet opnieuw tonen. Ga na de demo terug naar `main` met `git switch main`.
 
-Werkt de webshop niet, speel dan `slides/backup-webshop.mp4` af. Die opname van 23 seconden toont stap 1 tot 3. Werkt GitHub niet, toon dan pull request #2 of slide 9.
+Werkt de webshop niet, speel dan `slides/backup-webshop.mp4` af. Die opname van 23 seconden toont stap 1 tot 3. Blijft GitHub hangen, ga dan verder met slide 9. Stap 5 toonde het groene resultaat al.
 
 ### Terugzetten na een repetitie
 
-Herlaad de webshop om de tickets te wissen. Sluit de pull request van de repetitie en maak de branch opnieuw klaar:
+Herlaad de webshop om de tickets te wissen. Zet daarna de pull request terug op de foute versie:
 
 ```sh
-gh pr close minder-doorverwijzen-live
-git push origin --delete minder-doorverwijzen-live
-git switch minder-doorverwijzen-live
+git push --force-with-lease origin minder-doorverwijzen:minder-doorverwijzen
+git switch minder-doorverwijzen-fix
 git commit --amend --no-edit
 git switch main
 ```
 
-De `amend` geeft de commit een nieuw nummer. Zonder die stap toont GitHub de volgende keer meteen de oude rode check.
+Wacht tot de check op GitHub weer rood is. De `amend` geeft de oplossing een nieuw commitnummer. Zonder die stap toont GitHub de volgende keer meteen de oude groene check.
 
 ## Wat zit waar
 
@@ -109,6 +109,7 @@ Meting van 30 december 2026, met 10 rondes van 10 vragen per versie:
 | --- | --- | --- |
 | `main` | 99/100 | één keer de vraag over persoonsgegevens |
 | Pull request | 90/100 | het leveradres, 10 op 10 |
+| Na de oplossing | 100/100 | geen |
 
 - **Leveradres:** de controle in code op `needs_human` vond de fout 10 op 10. De judge keurde het antwoord maar 1 keer af, want de tekst zelf is in orde.
 - **Persoonsgegevens:** de bot zei dat hij de vraag had laten zien aan een medewerker. Dat kan hij niet, en de controle op loze beloftes ving het.
